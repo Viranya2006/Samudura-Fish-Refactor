@@ -92,6 +92,10 @@ class UserController extends Controller
         }
         $user->save();
 
+        if (! $user->is_active) {
+            $user->tokens()->delete();
+        }
+
         return response()->json(['data' => $user->fresh()->toProfileArray()]);
     }
 }
