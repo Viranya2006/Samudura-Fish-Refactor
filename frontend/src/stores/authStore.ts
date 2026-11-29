@@ -1,5 +1,11 @@
 import { create } from "zustand"
-import { posApi, setToken, getToken, type ApiUser } from "@/lib/api"
+import {
+  posApi,
+  setToken,
+  getToken,
+  setUnauthorizedHandler,
+  type ApiUser,
+} from "@/lib/api"
 import type { Profile } from "@/types"
 
 export interface AuthState {
@@ -92,3 +98,13 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearError: () => set({ error: null }),
 }))
+
+setUnauthorizedHandler(() => {
+  setToken(null)
+  useAuthStore.setState({
+    user: null,
+    profile: null,
+    mustResetPassword: false,
+    isLoading: false,
+  })
+})

@@ -32,7 +32,6 @@ class AuthController extends Controller
             ]);
         }
 
-        $user->tokens()->delete();
         $token = $user->createToken('pos')->plainTextToken;
 
         return response()->json([

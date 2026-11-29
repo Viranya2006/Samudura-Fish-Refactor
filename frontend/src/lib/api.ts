@@ -11,6 +11,12 @@ export function setToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -56,6 +62,9 @@ export async function api<T = unknown>(
   }
 
   if (!res.ok) {
+    if (res.status === 401 && token && path !== "/login" && path !== "/logout") {
+      unauthorizedHandler?.();
+    }
     const msg =
       typeof body === "object" &&
       body &&
