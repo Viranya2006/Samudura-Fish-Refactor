@@ -28,7 +28,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   mustResetPassword: false,
 
   signIn: async (email: string, password: string) => {
-    set({ isLoading: true, error: null })
+    set({ error: null })
     try {
       const data = await posApi.login(email, password)
       setToken(data.token)
@@ -36,7 +36,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: data.user,
         profile: data.profile,
         mustResetPassword: data.must_reset_password,
-        isLoading: false,
         error: null,
       })
     } catch (err) {
@@ -46,7 +45,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: null,
         profile: null,
         mustResetPassword: false,
-        isLoading: false,
         error: message,
       })
       throw err
