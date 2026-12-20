@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ApiError } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
 
 export function Login() {
@@ -17,13 +18,24 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const redirectTimerRef = useRef<number | null>(null);
 
   const signIn = useAuthStore((s) => s.signIn);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
 
     // Client-side validation
     const emailTrim = email.trim();
@@ -44,18 +56,26 @@ export function Login() {
     setIsLoading(true);
     try {
       await signIn(emailTrim, passwordTrim);
-      navigate(redirectTo ?? "/", { replace: true });
+      setSuccess(t("login.successMessage"));
+      redirectTimerRef.current = window.setTimeout(() => {
+        navigate(redirectTo ?? "/", { replace: true });
+      }, 600);
     } catch (err) {
       const rawMessage = err instanceof Error ? err.message : (err && typeof err === "object" && "message" in err && typeof (err as { message: unknown }).message === "string" ? (err as { message: string }).message : null);
       const lower = rawMessage?.toLowerCase() ?? "";
+      const isForbidden = err instanceof ApiError && err.status === 403;
       const isAuthError =
         lower.includes("invalid login credentials") ||
         lower.includes("invalid_email_or_password") ||
+        lower.includes("invalid email or password") ||
         lower.includes("invalid credentials") ||
         lower.includes("user not found");
-      const message = isAuthError ? t("login.errorInvalid") : rawMessage || t("login.errorGeneric");
+      const message = isForbidden
+        ? t("login.errorForbidden")
+        : isAuthError
+          ? t("login.errorInvalid")
+          : rawMessage || t("login.errorGeneric");
       setError(message);
-    } finally {
       setIsLoading(false);
     }
   }
@@ -73,6 +93,14 @@ export function Login() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {success && (
+              <div
+                className="rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-sm p-3"
+                role="status"
+              >
+                {success}
+              </div>
+            )}
             {error && (
               <div
                 className="rounded-md bg-destructive/10 text-destructive text-sm p-3"
